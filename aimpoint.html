@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AimPoint計算機</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: linear-gradient(135deg, #0a0f0a 0%, #0d1f15 100%);
+    min-height: 100vh; color: #f0fdf4;
+    font-family: 'Courier New', monospace;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 16px;
+  }
+  .title-sub { font-size: 11px; letter-spacing: 0.25em; color: #4ade80; text-transform: uppercase; margin-bottom: 4px; text-align: center; }
+  h1 { font-size: 22px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+  .source-note { font-size: 10px; color: #4ade80; text-align: center; margin-bottom: 14px; opacity: 0.7; }
+  .wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid rgba(74,222,128,0.2); }
+  .mode-tabs { display: flex; gap: 0; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+  .mode-tab {
+    flex: 1; padding: 10px; text-align: center; cursor: pointer;
+    font-size: 13px; font-weight: 700; font-family: monospace;
+    background: rgba(255,255,255,0.03); color: #6b7280; border: none; transition: all 0.15s;
+  }
+  .mode-tab.active { background: rgba(74,222,128,0.15); color: #4ade80; }
+  .result-card {
+    background: rgba(74,222,128,0.07); border: 1px solid rgba(74,222,128,0.25);
+    border-radius: 12px; padding: 14px 20px;
+    display: flex; justify-content: space-around; align-items: center;
+  }
+  .result-item { text-align: center; }
+  .result-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.1em; }
+  .result-value { font-size: 28px; font-weight: 900; }
+  .result-unit { font-size: 10px; color: #6b7280; }
+  .divider { width: 1px; height: 50px; background: rgba(255,255,255,0.1); }
+  .controls {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 16px 20px;
+  }
+  .ctrl-label { font-size: 11px; letter-spacing: 0.1em; color: #9ca3af; text-transform: uppercase; margin-bottom: 8px; display: block; }
+  .slider-row { margin-bottom: 18px; }
+  .slider-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .slider-val { font-weight: 700; font-size: 16px; font-family: monospace; }
+  .track { position: relative; height: 6px; background: #1f2937; border-radius: 3px; }
+  .track-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 3px; transition: width 0.15s; }
+  input[type=range] { position: absolute; top: -6px; left: 0; width: 100%; height: 18px; opacity: 0; cursor: pointer; z-index: 2; }
+  .slope-btns { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .slope-btn {
+    flex: 1; min-width: 44px; padding: 8px 4px; border-radius: 8px; border: none;
+    cursor: pointer; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.05); color: #6b7280; transition: all 0.15s;
+    font-family: monospace; text-align: center;
+  }
+  .slope-info { text-align: center; font-size: 11px; margin-top: 4px; margin-bottom: 14px; }
+  .dir-btns { display: flex; gap: 10px; }
+  .dir-btn {
+    flex: 1; padding: 10px; border-radius: 8px; border: 1px solid transparent;
+    cursor: pointer; font-weight: 700; font-size: 14px;
+    background: rgba(255,255,255,0.05); color: #6b7280; transition: all 0.15s; font-family: monospace;
+  }
+  .dir-btn.active { background: rgba(74,222,128,0.2); color: #4ade80; border-color: rgba(74,222,128,0.5); }
+  .pace-btns { display: flex; gap: 8px; margin-bottom: 4px; }
+  .pace-btn {
+    flex: 1; padding: 9px 4px; border-radius: 8px; border: 1px solid transparent;
+    cursor: pointer; font-size: 11px; font-weight: 700; text-align: center;
+    background: rgba(255,255,255,0.05); color: #6b7280; transition: all 0.15s;
+    font-family: monospace; line-height: 1.4;
+  }
+  .pace-btn.active { background: rgba(250,204,21,0.15); color: #fbbf24; border-color: rgba(250,204,21,0.4); }
+  .pace-note { text-align: center; font-size: 10px; color: #6b7280; margin-top: 4px; margin-bottom: 14px; }
+  .snake-section { display: none; }
+  .snake-section.visible { display: block; }
+  .snake-note { font-size: 10px; color: #6b7280; text-align: center; margin-top: -6px; margin-bottom: 12px; line-height: 1.6; }
+  .snake-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+  .snake-half { flex: 1; }
+  .snake-title { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; text-align: center; padding: 4px; border-radius: 6px; background: rgba(255,255,255,0.04); }
+  .snake-title.near { color: #60a5fa; }
+  .snake-title.far  { color: #f97316; }
+  .mini-slope-btns { display: flex; gap: 3px; margin-bottom: 6px; flex-wrap: wrap; }
+  .mini-slope-btn {
+    flex: 1; min-width: 26px; padding: 4px 2px; border-radius: 5px; border: none;
+    cursor: pointer; font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.05); color: #6b7280; transition: all 0.15s; font-family: monospace;
+  }
+  .mini-dir-btns { display: flex; gap: 4px; }
+  .mini-dir-btn {
+    flex: 1; padding: 6px 4px; border-radius: 6px; border: 1px solid transparent;
+    cursor: pointer; font-weight: 700; font-size: 12px;
+    background: rgba(255,255,255,0.05); color: #6b7280; transition: all 0.15s; font-family: monospace;
+  }
+  .mini-dir-btn.active-near { background: rgba(96,165,250,0.2); color: #60a5fa; border-color: rgba(96,165,250,0.5); }
+  .mini-dir-btn.active-far  { background: rgba(249,115,22,0.2);  color: #f97316; border-color: rgba(249,115,22,0.5); }
+  .section-divider { height: 1px; background: rgba(255,255,255,0.06); margin: 14px 0; }
+  .note { text-align: center; font-size: 10px; color: #374151; padding-bottom: 8px; }
+  .data-badge { display: inline-block; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); border-radius: 6px; padding: 2px 8px; font-size: 10px; color: #4ade80; margin-bottom: 14px; width: 100%; text-align: center; }
+</style>
+</head>
+<body>
+<div class="title-sub">▸ AimPoint Express Read</div>
+<h1>パットライン計算機</h1>
+<p class="source-note">📊 Phil Kenyon Putting Academy 公式データ使用</p>
+<div class="wrap">
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-normal" onclick="setMode('normal')">🎯 通常ライン</button>
+    <button class="mode-tab" id="tab-snake" onclick="setMode('snake')">🐍 スネークライン</button>
+  </div>
+
+  <canvas id="c" width="420" height="300"></canvas>
+
+  <div class="result-card">
+    <div class="result-item">
+      <div class="result-label">狙いポイント</div>
+      <div class="result-value" id="r-cm" style="color:#4ade80">0</div>
+      <div class="result-unit">cm 横</div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-item">
+      <div class="result-label" id="net-label">ブレーク</div>
+      <div class="result-value" id="r-net" style="color:#fbbf24">0</div>
+      <div class="result-unit">cm</div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-item">
+      <div class="result-label">指の本数</div>
+      <div class="result-value" id="r-fingers" style="color:#c084fc">1</div>
+      <div class="result-unit">本</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="ctrl-label">⛳ カップイン強さ</span>
+    <div class="pace-btns">
+      <button class="pace-btn" id="pace-just"   onclick="setPace('just')">ジャスト<br><span style="font-size:9px;font-weight:400">縁で止まる</span></button>
+      <button class="pace-btn active" id="pace-normal" onclick="setPace('normal')">標準<br><span style="font-size:9px;font-weight:400">30cm奥</span></button>
+      <button class="pace-btn" id="pace-strong" onclick="setPace('strong')">強め<br><span style="font-size:9px;font-weight:400">60cm奥</span></button>
+    </div>
+    <div class="pace-note" id="pace-note">補正：× 1.00（標準）</div>
+
+    <div class="section-divider"></div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="ctrl-label" style="margin:0">距離</span>
+        <span class="slider-val" id="dist-val" style="color:#60a5fa">10ft</span>
+      </div>
+      <div class="track">
+        <div class="track-fill" id="dist-fill" style="background:#60a5fa"></div>
+        <input type="range" id="dist" min="3" max="15" step="1" value="10">
+      </div>
+    </div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="ctrl-label" style="margin:0">スティンプ速度</span>
+        <span class="slider-val" id="stimp-val" style="color:#a78bfa">10</span>
+      </div>
+      <div class="track">
+        <div class="track-fill" id="stimp-fill" style="background:#a78bfa"></div>
+        <input type="range" id="stimp" min="8" max="13" step="1" value="10">
+      </div>
+    </div>
+
+    <!-- 通常 -->
+    <div id="normal-section">
+      <span class="ctrl-label">傾斜レベル（% 傾斜）</span>
+      <div class="slope-btns" id="slope-btns"></div>
+      <div class="slope-info" id="slope-info"></div>
+      <span class="ctrl-label">ブレーク方向</span>
+      <div class="dir-btns">
+        <button class="dir-btn" id="btn-left"  onclick="setDir('left')">← 左</button>
+        <button class="dir-btn active" id="btn-right" onclick="setDir('right')">右 →</button>
+      </div>
+    </div>
+
+    <!-- スネーク -->
+    <div id="snake-section" class="snake-section">
+      <div class="snake-note">手前と奥で傾斜方向が逆になるラインを設定してください</div>
+      <div class="snake-row">
+        <div class="snake-half">
+          <div class="snake-title near">🔵 手前（ボール側）</div>
+          <div class="mini-slope-btns" id="near-slope-btns"></div>
+          <div class="mini-dir-btns">
+            <button class="mini-dir-btn active-near" id="near-left"  onclick="setSnakeDir('near','left')">← 左</button>
+            <button class="mini-dir-btn"              id="near-right" onclick="setSnakeDir('near','right')">右 →</button>
+          </div>
+        </div>
+        <div class="snake-half">
+          <div class="snake-title far">🟠 奥（ホール側）</div>
+          <div class="mini-slope-btns" id="far-slope-btns"></div>
+          <div class="mini-dir-btns">
+            <button class="mini-dir-btn"            id="far-left"  onclick="setSnakeDir('far','left')">← 左</button>
+            <button class="mini-dir-btn active-far" id="far-right" onclick="setSnakeDir('far','right')">右 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="note">※ Phil Kenyon Putting Academy のブレークチャートに基づく計算です</div>
+</div>
+
+<script>
+// ============================================================
+// Phil Kenyon Putting Academy 公式ブレークチャート（単位：インチ）
+// INSIDE値は負数で表現（-1 = 1 INSIDE）
+// ============================================================
+// distances: 3,4,5,6,7,8,9,10,11,12,13,14,15 ft
+const DISTANCES = [3,4,5,6,7,8,9,10,11,12,13,14,15];
+
+// breakData[slope%][stimp] = [3ft, 4ft, ..., 15ft] in inches
+const BREAK_DATA = {
+  0.5: {
+     8: [-1,-1,-1,-1,-0.5, 0,  0,  0.5, 0.5, 1,  1.5, 1.5, 2  ],
+     9: [-1,-1,-1,-0.5, 0, 0,  0.5, 0.5, 1,  1.5, 1.5, 2,  2.5],
+    10: [-1,-1,-1,-0.5, 0, 0,  0.5, 1,  1,  1.5, 2,  2,  2.5],
+    11: [-1,-1,-0.5,-0.5,0, 0.5,1,  1,  1,  1.5, 2,  2.5, 2.5],
+    12: [-1,-1, 0,  0,  0, 0.5,1,  1.5, 2,  2.5, 2.5, 3,  3.5],
+    13: [-1,-1, 0,  0,  0.5,1, 1,  1.5, 2,  2.5, 3,  3.5, 4  ],
+  },
+  1.0: {
+     8: [-1,-1,-0.5, 0,  0.5, 1,  2,  2.5, 2.5, 3,  3.5, 4,  4.5],
+     9: [-1,-0.5, 0, 0.5, 1,  2,  2,  3,  3,  3.5, 4,  4.5, 5.5],
+    10: [ 0, 0,  0,  1,  2,  2,  3,  4,  4,  5,  6,  6,  7  ],
+    11: [ 0, 0,  1,  1,  2,  3,  4,  4,  4,  5,  6,  7,  7  ],
+    12: [ 0, 0,  1,  2,  2,  3,  4,  5,  6,  7,  7,  8,  9  ],
+    13: [ 0, 0,  1,  2,  3,  4,  4,  5,  6,  7,  8,  9,  10 ],
+  },
+  1.5: {
+     8: [-0.5, 0, 0.5, 1.5, 2,  3,  3.5, 4.5, 5.5, 6,  7,  7.5, 8  ],
+     9: [-0.5, 0, 1,  1.5, 2.5, 3.5, 4,  5,  6,  7,  8,  9,  10 ],
+    10: [ 0,  1,  1,  2,  3,  4,  5,  6,  8,  9,  10, 11, 12 ],
+    11: [ 0,  1,  2,  3,  4,  5,  6,  8,  9,  10, 11, 12, 13 ],
+    12: [ 1,  1,  2,  4,  5,  6,  7,  9,  10, 11, 12, 14, 15 ],
+    13: [ 1,  2,  3,  4,  6,  7,  8,  9,  11, 12, 14, 15, 17 ],
+  },
+  2.0: {
+     8: [ 0,  0.5, 2,  3,  3.5, 5,  6,  7,  9,  10, 11, 12, 13 ],
+     9: [ 0,  1,  2,  3.5, 4.5, 6,  7,  8.5, 10, 11, 12.5,13.5,15 ],
+    10: [ 1,  2,  3,  4,  5,  7,  8,  9,  11, 12, 13, 15, 16 ],
+    11: [ 1,  2,  3,  5,  6,  8,  9,  11, 12, 14, 16, 17, 19 ],
+    12: [ 1,  3,  4,  5,  7,  9,  11, 12, 14, 16, 17, 19, 21 ],
+    13: [ 2,  3,  5,  6,  8,  10, 12, 14, 16, 18, 20, 21, 23 ],
+  },
+  2.5: {
+     8: [ 0.5, 1,  2.5, 3.5, 5,  6.5, 8,  9.5, 11, 13, 14, 16, 17.5],
+     9: [ 0.5, 1.5, 3,  4.5, 6,  8,  9.5, 10.5,12, 14, 15.5,17.5,19.5],
+    10: [ 2,  3,  4,  6,  8,  9,  11, 13, 15, 16, 18, 20, 22 ],
+    11: [ 2,  4,  5,  7,  9,  11, 13, 15, 17, 19, 21, 23, 25 ],
+    12: [ 3,  4,  6,  8,  10, 12, 15, 17, 19, 21, 24, 26, 28 ],
+    13: [ 3,  5,  7,  9,  12, 14, 17, 19, 22, 24, 27, 29, 32 ],
+  },
+  3.0: {
+     8: [ 1,  2.5, 3.5, 5.5, 7,  9,  10, 11.5,13.5,15, 17, 19, 21 ],
+     9: [ 1,  3,  4.5, 6.5, 8,  10, 12, 14, 16, 18, 20.5,22.5,24.5],
+    10: [ 3,  4,  6,  8,  10, 12, 14, 16, 19, 21, 23, 25, 27 ],
+    11: [ 3,  5,  7,  9,  11, 14, 16, 19, 21, 24, 26, 29, 31 ],
+    12: [ 4,  6,  8,  10, 13, 16, 19, 21, 24, 27, 30, 33, 36 ],
+    13: [ 4,  7,  9,  12, 15, 18, 21, 24, 27, 31, 34, 37, 40 ],
+  },
+  3.5: {
+     8: [ 1.5, 3.5, 4.5, 6.5, 8.5,10.5,12.5,14, 16.5,19, 21.5,24, 26 ],
+     9: [ 2,  4,  6,  8,  9.5,11.5,13.5,16, 18.5,20.5,23, 25.5,29 ],
+    10: [ 4,  6,  7,  10, 13, 15, 18, 21, 23, 26, 29, 31, 34 ],
+    11: [ 4,  7,  9,  12, 15, 18, 21, 23, 27, 30, 33, 37, 40 ],
+    12: [ 5,  8,  10, 14, 18, 21, 25, 28, 32, 36, 39, 43, 46 ],
+    13: [ 7,  10, 13, 17, 21, 25, 29, 33, 37, 42, 46, 50, 54 ],
+  },
+  4.0: {
+     8: [ 2,  4,  6,  8,  10.5,13, 15, 17.5,20.5,23, 25.5,28, 31 ],
+     9: [ 2.5, 5,  7.5,10, 13, 15, 18, 21, 24.5,27, 29, 32, 35 ],
+    10: [ 5,  7,  9,  12, 15, 19, 22, 25, 28, 31, 35, 38, 41 ],
+    11: [ 6,  8,  11, 15, 18, 22, 26, 29, 33, 37, 41, 45, 48 ],
+    12: [ 7,  10, 13, 18, 22, 26, 31, 35, 40, 44, 48, 53, 57 ],
+    13: [ 9,  13, 16, 22, 27, 32, 37, 42, 47, 53, 58, 63, 68 ],
+  },
+};
+
+const SLOPE_LEVELS = [
+  { pct: 0.5, label: "0.5%", color: "#4ade80" },
+  { pct: 1.0, label: "1%",   color: "#86efac" },
+  { pct: 1.5, label: "1.5%", color: "#a3e635" },
+  { pct: 2.0, label: "2%",   color: "#fbbf24" },
+  { pct: 2.5, label: "2.5%", color: "#fb923c" },
+  { pct: 3.0, label: "3%",   color: "#f97316" },
+  { pct: 3.5, label: "3.5%", color: "#ef4444" },
+  { pct: 4.0, label: "4%",   color: "#dc2626" },
+];
+
+const PACE = {
+  just:   { factor: 1.20, label: "× 1.20（ジャスト：最大ブレーク）" },
+  normal: { factor: 1.00, label: "× 1.00（標準）" },
+  strong: { factor: 0.78, label: "× 0.78（強め：ブレーク減）" },
+};
+
+const INCH_TO_CM = 2.54;
+
+let mode="normal", slopeIdx=3, distance=10, stimp=10, dir="right", pace="normal";
+let nearSlopeIdx=1, nearDir="left", farSlopeIdx=1, farDir="right";
+
+// Bilinear interpolation from break data
+function lookupBreak(slopePct, dist, stimpVal) {
+  const slopes = [0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0];
+  const stimps = [8,9,10,11,12,13];
+
+  // Clamp
+  const clampedSlope = Math.max(0.5, Math.min(4.0, slopePct));
+  const clampedStimp = Math.max(8, Math.min(13, stimpVal));
+  const clampedDist  = Math.max(3, Math.min(15, dist));
+
+  // Find surrounding slope indices
+  let s0 = slopes[0], s1 = slopes[0];
+  for (let i=0; i<slopes.length-1; i++) {
+    if (clampedSlope >= slopes[i] && clampedSlope <= slopes[i+1]) {
+      s0 = slopes[i]; s1 = slopes[i+1]; break;
+    }
+  }
+  if (clampedSlope >= slopes[slopes.length-1]) { s0 = s1 = slopes[slopes.length-1]; }
+
+  // Find surrounding stimp indices
+  let t0 = stimps[0], t1 = stimps[0];
+  for (let i=0; i<stimps.length-1; i++) {
+    if (clampedStimp >= stimps[i] && clampedStimp <= stimps[i+1]) {
+      t0 = stimps[i]; t1 = stimps[i+1]; break;
+    }
+  }
+  if (clampedStimp >= stimps[stimps.length-1]) { t0 = t1 = stimps[stimps.length-1]; }
+
+  // Find surrounding distance indices
+  const d0 = Math.max(3, Math.floor(clampedDist));
+  const d1 = Math.min(15, Math.ceil(clampedDist));
+  const di0 = DISTANCES.indexOf(d0);
+  const di1 = DISTANCES.indexOf(d1);
+
+  function getVal(s, t, di) {
+    const row = BREAK_DATA[s] && BREAK_DATA[s][t];
+    if (!row) return 0;
+    return row[di] || 0;
+  }
+
+  // Interpolate distance
+  const td = d1 > d0 ? (clampedDist - d0) / (d1 - d0) : 0;
+  function interpDist(s, t) {
+    return getVal(s,t,di0) + td * (getVal(s,t,di1) - getVal(s,t,di0));
+  }
+
+  // Interpolate stimp
+  const tt = t1 > t0 ? (clampedStimp - t0) / (t1 - t0) : 0;
+  function interpStimp(s) {
+    return interpDist(s,t0) + tt * (interpDist(s,t1) - interpDist(s,t0));
+  }
+
+  // Interpolate slope
+  const ts = s1 > s0 ? (clampedSlope - s0) / (s1 - s0) : 0;
+  const result = interpStimp(s0) + ts * (interpStimp(s1) - interpStimp(s0));
+
+  return result; // in inches
+}
+
+function getBreakCm(slopePct, dist, stimpVal) {
+  const inches = lookupBreak(slopePct, dist, stimpVal);
+  const raw = Math.max(0, inches) * INCH_TO_CM;
+  return raw * PACE[pace].factor;
+}
+
+function inchesToFingers(inches) {
+  // AimPoint finger guide based on inches from hole edge
+  if (inches < 1)   return "½";
+  if (inches < 3)   return "1";
+  if (inches < 5.5) return "2";
+  if (inches < 9)   return "3";
+  return "4";
+}
+
+// Build slope buttons
+function buildSlopeButtons(containerId, currentIdx, which) {
+  const c = document.getElementById(containerId); c.innerHTML="";
+  SLOPE_LEVELS.forEach((s, i) => {
+    const b = document.createElement("button");
+    const isMini = containerId.includes("near") || containerId.includes("far");
+    b.className = isMini ? "mini-slope-btn" : "slope-btn";
+    b.id = containerId+"-"+i;
+    b.textContent = s.label;
+    b.onclick = () => {
+      if (which==="main") slopeIdx=i;
+      else if (which==="near") nearSlopeIdx=i;
+      else farSlopeIdx=i;
+      refreshSlopeBtns(containerId, i, which);
+      update();
+    };
+    c.appendChild(b);
+  });
+  refreshSlopeBtns(containerId, currentIdx, which);
+}
+
+function refreshSlopeBtns(containerId, currentIdx, which) {
+  SLOPE_LEVELS.forEach((s, i) => {
+    const b = document.getElementById(containerId+"-"+i); if(!b) return;
+    b.style.background = i===currentIdx ? s.color : "rgba(255,255,255,0.05)";
+    b.style.color = i===currentIdx ? "#000" : "#6b7280";
+  });
+  if (which==="main") {
+    document.getElementById("slope-info").textContent = SLOPE_LEVELS[currentIdx].label + " 傾斜";
+    document.getElementById("slope-info").style.color = SLOPE_LEVELS[currentIdx].color;
+  }
+}
+
+buildSlopeButtons("slope-btns", slopeIdx, "main");
+buildSlopeButtons("near-slope-btns", nearSlopeIdx, "near");
+buildSlopeButtons("far-slope-btns",  farSlopeIdx,  "far");
+
+function setPace(p) {
+  pace=p;
+  ["just","normal","strong"].forEach(k => document.getElementById("pace-"+k).classList.toggle("active",k===p));
+  document.getElementById("pace-note").textContent = "補正：" + PACE[p].label;
+  update();
+}
+function setDir(d) {
+  dir=d;
+  document.getElementById("btn-left").classList.toggle("active",d==="left");
+  document.getElementById("btn-right").classList.toggle("active",d==="right");
+  update();
+}
+function setSnakeDir(which, d) {
+  if(which==="near"){ nearDir=d;
+    document.getElementById("near-left").className  = "mini-dir-btn"+(d==="left"?" active-near":"");
+    document.getElementById("near-right").className = "mini-dir-btn"+(d==="right"?" active-near":"");
+  } else { farDir=d;
+    document.getElementById("far-left").className  = "mini-dir-btn"+(d==="left"?" active-far":"");
+    document.getElementById("far-right").className = "mini-dir-btn"+(d==="right"?" active-far":"");
+  }
+  update();
+}
+function setMode(m) {
+  mode=m;
+  document.getElementById("tab-normal").classList.toggle("active",m==="normal");
+  document.getElementById("tab-snake").classList.toggle("active",m==="snake");
+  document.getElementById("normal-section").style.display = m==="normal"?"block":"none";
+  document.getElementById("snake-section").classList.toggle("visible",m==="snake");
+  document.getElementById("net-label").textContent = m==="snake"?"正味ブレーク":"ブレーク";
+  update();
+}
+
+document.getElementById("dist").addEventListener("input",e=>{ distance=+e.target.value; update(); });
+document.getElementById("stimp").addEventListener("input",e=>{ stimp=+e.target.value; update(); });
+
+function update() {
+  document.getElementById("dist-val").textContent = distance+"ft";
+  document.getElementById("dist-fill").style.width = ((distance-3)/12*100)+"%";
+  document.getElementById("stimp-val").textContent = stimp;
+  document.getElementById("stimp-fill").style.width = ((stimp-8)/5*100)+"%";
+
+  if(mode==="normal") {
+    const slopePct = SLOPE_LEVELS[slopeIdx].pct;
+    const brkCm = getBreakCm(slopePct, distance, stimp);
+    const rawInch = lookupBreak(slopePct, distance, stimp);
+    document.getElementById("r-cm").textContent = Math.round(brkCm);
+    document.getElementById("r-net").textContent = Math.round(brkCm);
+    document.getElementById("r-fingers").textContent = inchesToFingers(rawInch);
+    draw(brkCm, 0, dir, "right", false);
+  } else {
+    const nd = nearDir==="right"?1:-1, fd = farDir==="right"?1:-1;
+    const nCm = getBreakCm(SLOPE_LEVELS[nearSlopeIdx].pct, distance*0.5, stimp);
+    const fCm = getBreakCm(SLOPE_LEVELS[farSlopeIdx].pct,  distance*0.5, stimp);
+    const net = nd*nCm + fd*fCm;
+    const rawInch = lookupBreak(SLOPE_LEVELS[nearSlopeIdx].pct, distance*0.5, stimp)
+                  + lookupBreak(SLOPE_LEVELS[farSlopeIdx].pct,  distance*0.5, stimp);
+    document.getElementById("r-cm").textContent = Math.round(Math.abs(net));
+    document.getElementById("r-net").textContent = Math.round(net);
+    document.getElementById("r-fingers").textContent = inchesToFingers(rawInch * 0.5);
+    draw(nCm, fCm, nearDir, farDir, true);
+  }
+}
+
+function draw(nearCm, farCm, nDir, fDir, isSnake) {
+  const canvas=document.getElementById("c"), ctx=canvas.getContext("2d");
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.7);
+  bg.addColorStop(0,"#1a3a2a"); bg.addColorStop(1,"#0d1f15");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,0.04)"; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  const bX=W/2, bY=H-55, hX=W/2, hY=50;
+  // Scale: max visual break = 40cm → W*0.3px
+  const scale = (W*0.3) / 40;
+
+  if(!isSnake) {
+    const px = Math.min(nearCm * scale, W*0.38);
+    const d = nDir==="right"?1:-1;
+    const aX = hX + d*px;
+
+    ctx.beginPath(); ctx.setLineDash([6,6]);
+    ctx.strokeStyle="rgba(250,204,21,0.35)"; ctx.lineWidth=1.5;
+    ctx.moveTo(bX,bY); ctx.lineTo(aX,hY-10); ctx.stroke(); ctx.setLineDash([]);
+
+    const c1x=bX+d*px*0.1,c1y=bY-(bY-hY)*0.4, c2x=bX+d*px*0.6,c2y=bY-(bY-hY)*0.75;
+    ctx.shadowColor="#4ade80"; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.moveTo(bX,bY); ctx.bezierCurveTo(c1x,c1y,c2x,c2y,hX,hY);
+    ctx.strokeStyle="#4ade80"; ctx.lineWidth=3; ctx.stroke(); ctx.shadowBlur=0;
+    for(let t=0.1;t<1;t+=0.08){
+      const x=Math.pow(1-t,3)*bX+3*Math.pow(1-t,2)*t*c1x+3*(1-t)*t*t*c2x+t*t*t*hX;
+      const y=Math.pow(1-t,3)*bY+3*Math.pow(1-t,2)*t*c1y+3*(1-t)*t*t*c2y+t*t*t*hY;
+      ctx.beginPath(); ctx.arc(x,y,2.5,0,Math.PI*2);
+      ctx.fillStyle=`rgba(74,222,128,${0.3+t*0.5})`; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(aX,hY-10,6,0,Math.PI*2);
+    ctx.fillStyle="rgba(250,204,21,0.9)"; ctx.shadowColor="#fbbf24"; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0;
+    ctx.font="bold 11px monospace"; ctx.fillStyle="#fbbf24";
+    ctx.fillText("AIM", aX+(d*12), hY-5);
+  } else {
+    const mY=(bY+hY)/2;
+    const nPx=Math.min(nearCm*scale,W*0.38), fPx=Math.min(farCm*scale,W*0.38);
+    const nd=nDir==="right"?1:-1, fd=fDir==="right"?1:-1;
+    const mX=W/2+nd*nPx*0.5, aX=hX+fd*fPx;
+
+    ctx.beginPath(); ctx.setLineDash([6,6]);
+    ctx.strokeStyle="rgba(250,204,21,0.2)"; ctx.lineWidth=1.5;
+    ctx.moveTo(bX,bY); ctx.lineTo(aX,hY-10); ctx.stroke(); ctx.setLineDash([]);
+
+    const c1x=bX+nd*nPx*0.1,c1y=bY-(bY-mY)*0.5,c2x=mX-nd*nPx*0.1,c2y=mY+(bY-mY)*0.2;
+    ctx.shadowColor="#60a5fa"; ctx.shadowBlur=10;
+    ctx.beginPath(); ctx.moveTo(bX,bY); ctx.bezierCurveTo(c1x,c1y,c2x,c2y,mX,mY);
+    ctx.strokeStyle="#60a5fa"; ctx.lineWidth=3; ctx.stroke(); ctx.shadowBlur=0;
+    for(let t=0.1;t<1;t+=0.1){
+      const x=Math.pow(1-t,3)*bX+3*Math.pow(1-t,2)*t*c1x+3*(1-t)*t*t*c2x+t*t*t*mX;
+      const y=Math.pow(1-t,3)*bY+3*Math.pow(1-t,2)*t*c1y+3*(1-t)*t*t*c2y+t*t*t*mY;
+      ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fillStyle=`rgba(96,165,250,${0.4+t*0.4})`; ctx.fill();
+    }
+    const c3x=mX+fd*fPx*0.2,c3y=mY-(mY-hY)*0.3,c4x=hX+fd*fPx*0.5,c4y=hY+(mY-hY)*0.3;
+    ctx.shadowColor="#f97316"; ctx.shadowBlur=10;
+    ctx.beginPath(); ctx.moveTo(mX,mY); ctx.bezierCurveTo(c3x,c3y,c4x,c4y,hX,hY);
+    ctx.strokeStyle="#f97316"; ctx.lineWidth=3; ctx.stroke(); ctx.shadowBlur=0;
+    for(let t=0.1;t<1;t+=0.1){
+      const x=Math.pow(1-t,3)*mX+3*Math.pow(1-t,2)*t*c3x+3*(1-t)*t*t*c4x+t*t*t*hX;
+      const y=Math.pow(1-t,3)*mY+3*Math.pow(1-t,2)*t*c3y+3*(1-t)*t*t*c4y+t*t*t*hY;
+      ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fillStyle=`rgba(249,115,22,${0.4+t*0.4})`; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(mX,mY,5,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,0.6)"; ctx.fill();
+    ctx.font="10px monospace"; ctx.fillStyle="rgba(255,255,255,0.45)"; ctx.fillText("変曲点",mX+8,mY+4);
+    ctx.beginPath(); ctx.arc(aX,hY-10,6,0,Math.PI*2);
+    ctx.fillStyle="rgba(250,204,21,0.9)"; ctx.shadowColor="#fbbf24"; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0;
+    ctx.font="bold 11px monospace"; ctx.fillStyle="#fbbf24"; ctx.fillText("AIM",aX+(fd*12),hY-5);
+  }
+
+  // Hole
+  ctx.beginPath(); ctx.arc(hX,hY,14,0,Math.PI*2); ctx.fillStyle="#000"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.3)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.beginPath(); ctx.strokeStyle="rgba(255,255,255,0.7)"; ctx.lineWidth=1.5;
+  ctx.moveTo(hX,hY-2); ctx.lineTo(hX,hY-28); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hX,hY-28); ctx.lineTo(hX+14,hY-22); ctx.lineTo(hX,hY-16);
+  ctx.fillStyle="#ef4444"; ctx.fill();
+
+  // Ball
+  const bg2=ctx.createRadialGradient(bX-3,bY-3,1,bX,bY,10);
+  bg2.addColorStop(0,"#fff"); bg2.addColorStop(1,"#ccc");
+  ctx.beginPath(); ctx.arc(bX,bY,10,0,Math.PI*2);
+  ctx.fillStyle=bg2; ctx.shadowColor="rgba(0,0,0,0.5)"; ctx.shadowBlur=6; ctx.fill(); ctx.shadowBlur=0;
+}
+
+document.getElementById("normal-section").style.display="block";
+update();
+</script>
+</body>
+</html>
